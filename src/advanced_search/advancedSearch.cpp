@@ -7,8 +7,8 @@
 using namespace std;
 #define BUFFER_SIZE 1024
 
-// N will be set dynamically based on # .txt files in dataset (refactor for flexibility)
-// Original hardcoded for 'bus/' ; now supports any path (e.g., data/bbc_news_dataset/)
+// N dynamically set from dataset size (best practice: no magic/hardcode)
+// Set in main from data/bbc_news_dataset/ count for accuracy/flexibility
 int N = 0;
 
 /* Structures Defined */
@@ -151,7 +151,30 @@ int main()
 	char buffer[ BUFFER_SIZE ];
 	const char *delimiter_characters = " ";
     char *last_token;
-    printf("Please wait until it is sets up\n");
+    // Best practice: accept dataset path , pre-count docs to set N (fix N=0 bug!)
+    // Was skipping all indexing (empty index -> no matches ever for any query).
+    // Now dynamic/flexible for data/bbc_news_dataset/ (or any) ; argv consistent with basic_search.
+    // Added error if no files (robust).
+    if (argc < 2) {
+        cerr << "Usage: " << argv[0] << " /path/to/dataset (e.g., ./data/bbc_news_dataset)" << endl;
+        return 1;
+    }
+    printf("Please wait until it is set up\n");
+
+    // Pre-count .txt files to set N (fixes indexing skip , dynamic ; best practice no magic numbers)
+    int docCount = 0;
+    filesystem::path dataset_path(argv[1]);
+    for (const auto& entry : filesystem::recursive_directory_iterator(dataset_path)) {
+        if (entry.path().extension() == ".txt") {
+            docCount++;
+        }
+    }
+    N = docCount;
+    if (N == 0) {
+        cerr << "Error: No .txt files found in " << argv[1] << endl;
+        return 1;
+    }
+    cout << "Indexed " << N << " documents from " << argv[1] << endl;
 	for(i=1;i<=N;i++){
 		if(i<10){
 			// Updated to renamed dataset for clarity (bbc_news_dataset - meaningful BBC news)
