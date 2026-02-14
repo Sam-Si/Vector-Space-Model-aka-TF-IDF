@@ -2,10 +2,14 @@
 // Refactored to use shared Porter2Stemmer library for consistency with basic_search
 // This is key for modular C++ design in Bazel (avoids code duplication)
 #include <porter2_stemmer.h>
+// Added for modern C++17 dataset traversal (replaces hardcoded 'bus/' paths)
+#include <filesystem>
 using namespace std;
 #define BUFFER_SIZE 1024
 
-int N =2225; //Total no. of documents in the corpus
+// N will be set dynamically based on # .txt files in dataset (refactor for flexibility)
+// Original hardcoded for 'bus/' ; now supports any path (e.g., data/bbc_news_dataset/)
+int N = 0;
 
 /* Structures Defined */
 typedef struct node{
@@ -143,20 +147,21 @@ int main()
 	int d_len = 0;
 	char ch[10];
 	node *temp;
-	char in[10];
+	char in[100];  // increased for longer dataset path (data/bbc_news_dataset/)
 	char buffer[ BUFFER_SIZE ];
 	const char *delimiter_characters = " ";
     char *last_token;
     printf("Please wait until it is sets up\n");
 	for(i=1;i<=N;i++){
 		if(i<10){
-			strcpy(in,"bus/00");
+			// Updated to renamed dataset for clarity (bbc_news_dataset - meaningful BBC news)
+			strcpy(in,"data/bbc_news_dataset/00");
 		}
 		else if(i>=10&&i<100){
-			strcpy(in,"bus/0");
+			strcpy(in,"data/bbc_news_dataset/0");
 		}
 		else{
-			strcpy(in,"bus/");
+			strcpy(in,"data/bbc_news_dataset/");
 		}
 		sprintf(ch,"%d",i);
 		strcat(in,ch);

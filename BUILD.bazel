@@ -1,27 +1,29 @@
 # Load C++ rules from rules_cc (required in modern Bazel; native cc_* removed from builtins)
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 
+# Reorganized structure for easy navigation (industry std like packages):
+# - src/basic_search/: VSM/TF-IDF code
+# - src/advanced_search/: Boolean model code
+# - src/stemmer/: Shared Porter2 core
+# This keeps root BUILD simple , scalable for larger C++ projects (sub-BUILDs possible).
+
 # Porter2 Stemmer library - core stemming functionality shared
-# This refactoring makes the project modular, suitable for large C++ codebases
-# (e.g., libraries for reuse, clear separation of concerns)
+# Moved to src/stemmer/ for modularity
 cc_library(
     name = "porter2_stemmer",
-    srcs = ["src/porter2_stemmer.cpp"],
-    hdrs = ["include/porter2_stemmer.h"],
-    # Allows includes as <porter2_stemmer.h> from anywhere
-    includes = ["include"],
+    srcs = ["src/stemmer/porter2_stemmer.cpp"],
+    hdrs = ["src/stemmer/porter2_stemmer.h"],
+    # Allows includes as <porter2_stemmer.h> from anywhere in project
+    includes = ["src/stemmer"],
     copts = ["-std=c++17"],
     visibility = ["//visibility:public"],
 )
 
 # Basic Search binary - Vector Space Model / TF-IDF
-# Refactored to use C++17 std::filesystem (replaces Boost.Filesystem),
-# std::transform + tolower (replaces Boost.Algorithm), and custom tokenizer
-# (replaces Boost.Tokenizer) to eliminate external dependencies.
-# This is better for industry-standard Bazel C++ builds: minimal deps, portable.
+# Code now in its own src/basic_search/ package dir
 cc_binary(
     name = "basic_search",
-    srcs = ["src/basicSearch.cpp"],
+    srcs = ["src/basic_search/basicSearch.cpp"],
     deps = [
         ":porter2_stemmer",
     ],
@@ -32,11 +34,11 @@ cc_binary(
 )
 
 # Advanced Search binary - Boolean Retrieval Model
-# Uses only STL, no external deps
-# Refactored to use stemmer lib, fixed for build
+# Code now in its own src/advanced_search/ package dir
+# (further updated in next steps for dataset arg)
 cc_binary(
     name = "advanced_search",
-    srcs = ["src/advancedSearch.cpp"],
+    srcs = ["src/advanced_search/advancedSearch.cpp"],
     deps = [
         ":porter2_stemmer",
     ],
