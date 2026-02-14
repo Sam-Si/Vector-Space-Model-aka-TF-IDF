@@ -1,4 +1,7 @@
 #include <bits/stdc++.h>
+// Refactored to use shared Porter2Stemmer library for consistency with basic_search
+// This is key for modular C++ design in Bazel (avoids code duplication)
+#include <porter2_stemmer.h>
 using namespace std;
 #define BUFFER_SIZE 1024
 
@@ -179,6 +182,14 @@ int main()
 				continue;
 			}
             rem(last_token); //removes all noise form the token, like commas, apostrophes etc.
+            // Refactored: integrate Porter2Stemmer from modular library (replaces commented old stem)
+            // Ensures stemming is active for advanced Boolean model, consistent with basicSearch.
+            // Original Porter stem commented out as it was incompatible; now uses std::string API.
+            std::string stem_token(last_token);
+            Porter2Stemmer::stem(stem_token);
+            // Copy back to c-str for Hasher/rem compat; length safe per code (max 50 char terms)
+            strncpy(last_token, stem_token.c_str(), 49);
+            last_token[49] = '\0';
 // stem(last_token,0,strlen(last_token));
             // Main function of the Porter's Algorithm that calls the other 9 steps
             k=Hasher(last_token);

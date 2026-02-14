@@ -112,3 +112,37 @@ $ ./advancedSearch
   lists are merged to give a final postings lists that contains the list of documents in which the
   query terms occur. Spaces between terms is taken to be an ’and’ of the terms and the solu-
   tion contains only those documents that have all of the terms tokenized from the query.
+
+## Bazel Build (Industry Standard for Large C++ Projects)
+
+The project has been refactored to use Bazel for building:
+
+- Restructured into src/ and include/ for modularity.
+- Porter2 stemmer as reusable cc_library.
+- basicSearch modernized to C++17 std::filesystem (no Boost dep).
+- advancedSearch fixed for compilation, integrated stemmer, brace/logic ensured.
+- BUILD.bazel and MODULE.bazel for Bzlmod and rules_cc.
+- No external deps; reproducible builds.
+
+### Setup
+Bazel is used (bazel version >=6 recommended).
+
+### Build
+```sh
+bazel build //:basic_search
+bazel build //:advanced_search
+```
+Binaries: bazel-bin/basic_search , bazel-bin/advanced_search
+
+### Run
+```sh
+# For basic_search (TF-IDF / Vector Space)
+# Note: Dataset may need extraction: 7z x DataSet.7z  (produces e.g. Dataset/ or bus/ dirs)
+bazel-bin/basic_search /path/to/your/dataset
+
+# For advanced_search (Boolean)
+# Assumes 'bus/' dir from dataset in cwd , or update N/paths in code
+bazel-bin/advanced_search
+```
+
+This refactor ensures scalable, maintainable C++ build system per industry standards.

@@ -1,15 +1,13 @@
-// Compile - 
-// cd '/home/SamSi/Desktop/IR Proj/Code'
-// c++ searchText.cpp porter2_stemmer.cpp -I /usr.local/boost_1_61_0 -lboost_system -lboost_filesystem
-// Run - 
-// ./a.out ./Dataset/ OR ./a.out /path/to/your/dataset
-// ./a.out '/home/SamSi/Desktop/IR Proj/bus'
+// Refactored for Bazel build:
+// Now uses modern C++17 stdlib (std::filesystem, std::transform for to_lower,
+// custom tokenizer) instead of Boost to make it dependency-free and suitable
+// for large-scale C++ projects with Bazel.
+// 
+// Build with Bazel: bazel build //:basic_search
+// Run: bazel-bin/basic_search /path/to/dataset
+// (Dataset can be extracted from DataSet.7z if needed)
 
-#include <boost/algorithm/string/predicate.hpp>
-#include <boost/algorithm/string.hpp>
-#include <boost/filesystem.hpp>
-#include <boost/tokenizer.hpp>
-#include "porter2_stemmer.h"
+#include <porter2_stemmer.h>
 #include <iostream>
 #include <unordered_map>
 #include <fstream>
@@ -19,6 +17,10 @@
 #include <utility>
 #include <math.h>
 #include <algorithm>
+#include <filesystem>
+#include <cctype>  // for tolower
+#include <sstream> // for stringstream tokenizer
+#include <iterator>  // for std::istreambuf_iterator
 
 #define k 10
 
@@ -33,20 +35,53 @@ bool myfunc(struct docIdScoreMap &lhs, struct docIdScoreMap &rhs){		// comparisi
 	return lhs.score > rhs.score;
 }
 
+// Helper function: case fold to lowercase (replaces boost::algorithm::to_lower)
+// Uses lambda for C++11+ safety with unsigned char to avoid UB
+void to_lower(std::string& str) {
+    std::transform(str.begin(), str.end(), str.begin(),
+                   [](unsigned char c) { return std::tolower(c); });
+}
+
+// Helper function: check if string ends with suffix (replaces boost::ends_with)
+// For C++17 compatibility (std::string::ends_with is C++20)
+bool ends_with(const std::string& str, const std::string& suffix) {
+    return str.size() >= suffix.size() &&
+           str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+// Helper function: tokenize string by whitespace (replaces boost::tokenizer<>)
+// Uses stringstream for simple word splitting, matching original behavior
+std::vector<std::string> tokenize(const std::string& str) {
+    std::vector<std::string> tokens;
+    std::stringstream ss(str);
+    std::string token;
+    while (ss >> token) {
+        tokens.push_back(token);
+    }
+    return tokens;
+}
+
 int main(int argc, char *argv[]){
+    // Check for dataset path argument
+    if (argc < 2) {
+        std::cerr << "Usage: " << argv[0] << " /path/to/dataset" << std::endl;
+        return 1;
+    }
 	int numDocuments;
 	map<string, vector<pair<int,double> > > termPostingListsMapping;	// termPostingLists stores the posting lists for all the terms in the corpus.
 	map<int, pair<string, string> > docIdTitleMapping; 					// docIdTitleMapping stores the title and location of the documents corresponding to a docID.
 	map<string, int> termFrequencyMapping;								// stores the frequency of each term in a document
 	unordered_map<int, int> docLength;									// to store the length of the documents
 	
-	boost::filesystem::path path(argv[1]);								//take dataset as first argument while compliling
-    boost::filesystem::recursive_directory_iterator itr(path);			//iterate through the directory using "itr" through the corpus
+    // Refactored: Use std::filesystem (C++17) instead of Boost.Filesystem
+    // This is the industry standard for modern C++ to reduce external deps
+    std::filesystem::path path(argv[1]);								//take dataset as first argument while compiling
+    std::filesystem::recursive_directory_iterator itr(path);			//iterate through the directory using "itr" through the corpus
 
     int assignDocId = 0;												//assigning a doc_id to each document in the corpus    
     string title, fileName, token;
 	
-    while (itr != boost::filesystem::recursive_directory_iterator()){	//loop till the itr becomes null
+    while (itr != std::filesystem::recursive_directory_iterator()){	//loop till the itr becomes null
 
     	title.clear();						//clearing the title after each iteration
     	termFrequencyMapping.clear();		//clearing the termFrequencyMapping after each iteration
@@ -54,7 +89,7 @@ int main(int argc, char *argv[]){
         fileName = itr->path().string();	// the path to the file is stored as a string in the variable fileName
         
 
-        if (boost::ends_with(fileName, ".txt")){// checks if the path ends with .txt
+        if (ends_with(fileName, ".txt")){// checks if the path ends with .txt
         	
 	        
 	        ifstream ifs(fileName);
@@ -65,19 +100,22 @@ int main(int argc, char *argv[]){
 	        docLength[assignDocId] = title.length() + content.length();
 	        // stores the length of the documents for CosineScore algorithm
 
-	        boost::tokenizer<> tok(title);
-	        for(boost::tokenizer<>::iterator beg=tok.begin(); beg!=tok.end();++beg){
-	   			token = *beg;
-	   			boost::algorithm::to_lower(token);	   			// case folding to lower case	   			
+	        // Refactored: Use custom tokenize() instead of boost::tokenizer<>
+	        // and to_lower() instead of boost::algorithm::to_lower
+	        auto title_tokens = tokenize(title);
+	        for(const auto& t : title_tokens) {
+	   			token = t;
+	   			to_lower(token);	   			// case folding to lower case	   			
 	   			Porter2Stemmer::stem(token);					// performs stemming on the Token as per Porter's Algorithm	   			
 	   			termFrequencyMapping[token]++;
 	   		}
-	   		//tokenizes and stores the freequency of the tokens in the title of the file
+	   		//tokenizes and stores the frequency of the tokens in the title of the file
 
-	   		boost::tokenizer<> tok_c(content);			
-	   		for(boost::tokenizer<>::iterator beg=tok_c.begin(); beg!=tok_c.end();++beg){//tokenizes and stores the frequency of the tokens //in the content of the file
-	       		token = *beg;
-	       		boost::algorithm::to_lower(token);		//case folding to lower case	       			       		
+	   		// Refactored tokenizer for content
+	   		auto content_tokens = tokenize(content);			
+	   		for(const auto& t : content_tokens) {//tokenizes and stores the frequency of the tokens //in the content of the file
+	       		token = t;
+	       		to_lower(token);		//case folding to lower case	       			       		
 	       		Porter2Stemmer::stem(token);			// performs stemming on the Token as per Porter's Algorithm	   			
 	       		termFrequencyMapping[token]++;
 	   		}
@@ -119,11 +157,12 @@ int main(int argc, char *argv[]){
 			scores[i].score = 0.0;
 		}
 		
-		boost::tokenizer<> tok(query);
+		// Refactored: query tokenized same as docs
 		// query is broken into tokens in exactly the same way as the documents were broken during indexing
-   		for(boost::tokenizer<>::iterator beg=tok.begin(); beg!=tok.end();++beg){
-   			token = *beg;
-   			boost::algorithm::to_lower(token);		//case folding to lower case   			   			
+		auto query_tokens = tokenize(query);
+   		for(const auto& t : query_tokens) {
+   			token = t;
+   			to_lower(token);		//case folding to lower case   			   			
    			Porter2Stemmer::stem(token);			// performs stemming on the Token as per Porter's Algorithm	   		
    			queryTermFrequency[token]++;
    		}

@@ -1,0 +1,10 @@
+module(
+    name = "vector_space_model_tfidf",
+    version = "0.1.0",
+    compatibility_level = 1,
+)
+
+# Minimal Bzlmod setup - no external deps needed after refactoring to modern C++17 stdlib
+# rules_cc for C++ rules
+bazel_dep(name = "rules_cc", version = "0.0.9")
+
