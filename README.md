@@ -135,14 +135,23 @@ bazel build //:advanced_search
 Binaries: bazel-bin/basic_search , bazel-bin/advanced_search
 
 ### Run
+**Dataset Setup (included):**
+The DataSet.7z contains 2225 BBC news .txt files (extracted to `./bus/` dir for both apps).
 ```sh
-# For basic_search (TF-IDF / Vector Space)
-# Note: Dataset may need extraction: 7z x DataSet.7z  (produces e.g. Dataset/ or bus/ dirs)
-bazel-bin/basic_search /path/to/your/dataset
-
-# For advanced_search (Boolean)
-# Assumes 'bus/' dir from dataset in cwd , or update N/paths in code
-bazel-bin/advanced_search
+7z x DataSet.7z -o. -y  # Extracts bus/ (run once; idempotent)
 ```
 
-This refactor ensures scalable, maintainable C++ build system per industry standards.
+- **basic_search (TF-IDF / Vector Space Model - tested & working):**
+  ```sh
+  bazel-bin/basic_search ./bus
+  ```
+  - Indexes corpus (~few secs), then interactive: enter query (e.g., "vector space model") or "q" to quit.
+  - Outputs top-k=10 ranked docs (docID -> title -> path). Confirmed: runs without crash on real dataset.
+
+- **advanced_search (Boolean Retrieval Model):**
+  ```sh
+  bazel-bin/advanced_search
+  ```
+  # Uses ./bus/ ; enter query; outputs matching docIDs.
+
+This refactor (modular libs, modern C++, crash fixes, Bazel) ensures scalable, maintainable C++ build/run per industry standards. Dataset now integrated for out-of-box use.
