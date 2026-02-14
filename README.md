@@ -113,45 +113,86 @@ $ ./advancedSearch
   query terms occur. Spaces between terms is taken to be an ’and’ of the terms and the solu-
   tion contains only those documents that have all of the terms tokenized from the query.
 
-## Bazel Build (Industry Standard for Large C++ Projects)
+## Getting Started: Simple Guide to Run Basic Search & Advanced Search
 
-The project has been refactored to use Bazel for building:
+This project uses **Bazel** (industry standard for large C++ projects) for builds. The codebase is organized into clear folders/packages for easy navigation:
 
-- Restructured into src/ and include/ for modularity.
-- Porter2 stemmer as reusable cc_library.
-- basicSearch modernized to C++17 std::filesystem (no Boost dep).
-- advancedSearch fixed for compilation, integrated stemmer, brace/logic ensured.
-- BUILD.bazel and MODULE.bazel for Bzlmod and rules_cc.
-- No external deps; reproducible builds.
-
-### Setup
-Bazel is used (bazel version >=6 recommended).
-
-### Build
-```sh
-bazel build //:basic_search
-bazel build //:advanced_search
 ```
-Binaries: bazel-bin/basic_search , bazel-bin/advanced_search
-
-### Run
-**Dataset Setup (included):**
-The DataSet.7z contains 2225 BBC news .txt files (extracted to `./bus/` dir for both apps).
-```sh
-7z x DataSet.7z -o. -y  # Extracts bus/ (run once; idempotent)
+.
+├── data/
+│   └── bbc_news_dataset/   # 2225 BBC news .txt files (dataset; renamed from 'bus/' for clarity)
+├── src/
+│   ├── basic_search/       # TF-IDF/Vector Space Model code (package)
+│   ├── advanced_search/    # Boolean Retrieval Model code (package)
+│   └── stemmer/            # Shared Porter2 stemmer library
+├── BUILD.bazel             # Bazel build config
+├── MODULE.bazel            # Bzlmod deps (rules_cc , C++17 stdlib)
+└── DataSet.7z              # Original compressed dataset
 ```
 
-- **basic_search (TF-IDF / Vector Space Model - tested & working):**
-  ```sh
-  bazel-bin/basic_search ./bus
-  ```
-  - Indexes corpus (~few secs), then interactive: enter query (e.g., "vector space model") or "q" to quit.
-  - Outputs top-k=10 ranked docs (docID -> title -> path). Confirmed: runs without crash on real dataset.
+No external deps (modern C++17) ; reproducible . Follow these steps exactly - works on Linux/Mac (Bazel >=6) .
 
-- **advanced_search (Boolean Retrieval Model):**
+### Step 1: Setup (One-Time)
+- Clone/repo ready? Bazel handles everything.
+- Extract dataset (if not already):
   ```sh
-  bazel-bin/advanced_search
+  7z x DataSet.7z -o. -y   # Creates data/bbc_news_dataset/ with 2225 .txt files
   ```
-  # Uses ./bus/ ; enter query; outputs matching docIDs.
+- Install Bazel (if missing): See [bazel.build/install](https://bazel.build/install) . (Linux: `sudo apt install bazel`)
 
-This refactor (modular libs, modern C++, crash fixes, Bazel) ensures scalable, maintainable C++ build/run per industry standards. Dataset now integrated for out-of-box use.
+### Step 2: Build Both Apps
+Builds the binaries (modular libs auto-included):
+```sh
+bazel build //:basic_search   # TF-IDF/Vector Space Model
+bazel build //:advanced_search # Boolean Retrieval Model
+```
+- Success? Binaries at `bazel-bin/basic_search` and `bazel-bin/advanced_search` .
+- Clean/rebuild: `bazel clean --expunge`
+
+### Step 3: Run Basic Search (TF-IDF / Vector Space Model)
+Interactive search with ranking (tested on full dataset):
+```sh
+bazel-bin/basic_search ./data/bbc_news_dataset
+```
+- What happens: Indexes corpus (few secs) , prompts:
+  ```
+  Enter the search query (or q to quit)
+
+  > vector space model
+  ```
+- Output example (top 10 ranked docs):
+  ```
+  1980 -> US top of supercomputing charts -> ./data/bbc_news_dataset/1965.txt
+  103 -> Game firm holds 'cast' auditions -> ./data/bbc_news_dataset/1848.txt
+  ...
+  ```
+- Quit: Type `q` .
+- Tip: Try queries like "tech innovation" or "business news" for relevant BBC hits .
+
+### Step 4: Run Advanced Search (Boolean Retrieval Model)
+Simple Boolean AND search (all terms must match):
+```sh
+bazel-bin/advanced_search ./data/bbc_news_dataset
+```
+- What happens: Builds inverted index , prompts:
+  ```
+  Please wait until it is set up
+  Enter your query
+  > vector space
+  ```
+- Output example (matching docIDs):
+  ```
+  1980
+  103
+  ...
+  ```
+- No matches? Try overlapping terms from BBC news .
+
+### Troubleshooting
+- "No dataset"? Re-run 7z extract .
+- Build fails? `bazel clean` , check C++17/GCC .
+- Segfault/crash? Dataset path correct ; re-extract .
+- Want advanced args? See src/advanced_search/ code .
+- Full rebuild: `bazel build //...`
+
+This refactor (organized packages , Bazel , fixes , dataset rename) makes it simple & scalable . Questions? Run `./bazel-bin/basic_search --help` style usage in apps . Enjoy searching! (Original Boost removed , stdlib + stemmer for efficiency.)
