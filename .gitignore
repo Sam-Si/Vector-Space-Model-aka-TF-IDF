@@ -1,0 +1,28 @@
+# Core dumps
+core
+core.*
+*.core
+
+# Bazel
+bazel-*
+.bazel*
+bazel-bin
+bazel-genfiles
+bazel-out
+bazel-testlogs
+
+# Other
+*.7z
+*.zip
+*.tar.gz
+*.rar
+DataSet.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# etc.
+*.swp
+.DS_Store
